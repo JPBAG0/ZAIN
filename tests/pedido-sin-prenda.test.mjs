@@ -53,10 +53,12 @@ test('cotización del pedido: la prenda cuesta cero y el precio escrito es el co
  const [item]=validateOrder({id,token,items:armar(servicio(),302).selecciones.map(s=>s.item),files:[]},{catalogo:C,snapshot:true,servicio:true}).items;
  const q=generar([item],cfg),p=q.partidas[0];
  assert.equal(p.prenda,0);assert.equal(p.costoPrendas,0);assert.equal(p.sku,'');assert.equal(p.color,COLOR_SERVICIO);
- // Sin tarifa por cm² la aplicación queda pendiente, pero nunca suma una prenda.
- assert.equal(p.costo,null);
+ // Fijo por pieza (30-nov-2026): solo cuesta la técnica, nunca suma una prenda; la tarifa por cm² no cambia nada.
+ assert.equal(p.modo,'fijo');assert.equal(p.aplicacion,500);assert.equal(p.costo,302*500);
  const conTarifa=generar([item],{...cfg,tecnicas:cfg.tecnicas.map(t=>t.tecnica==='Serigrafía'?{...t,tarifaCm2:10000}:t)}).partidas[0];
- assert.equal(conTarifa.prenda,0);assert.ok(conTarifa.costo>0);assert.equal(conTarifa.costo,302*(conTarifa.aplicacion+500));
+ assert.equal(conTarifa.prenda,0);assert.equal(conTarifa.costo,302*500);
+ const sinFijo=generar([item],{...cfg,tecnicas:cfg.tecnicas.map(({porPieza,...t})=>t)}).partidas[0];
+ assert.equal(sinFijo.costo,null,'sin importe por pieza ni tarifa queda pendiente');
  const final=calcular([item],{...entrada(q),partidas:entrada(q).partidas.map(x=>({...x,precio:1800})),impuesto:0});
  assert.equal(final.partidas[0].importe,302*1800);assert.equal(final.total,302*1800);
  const cliente=paraCliente(final);assert.equal(cliente.partidas[0].nombre,'Personalización cases');assert.equal(cliente.partidas[0].sku,'');

@@ -1,7 +1,7 @@
-import {itemsDe,seleccionesDe,calcularSeleccion,conservarSelecciones} from './cotizacion-selecciones.js?v=6';
-import {editarSelecciones} from './cotizacion-selecciones-ui.js?v=11';
+import {itemsDe,seleccionesDe,calcularSeleccion,conservarSelecciones} from './cotizacion-selecciones.js?v=7';
+import {editarSelecciones} from './cotizacion-selecciones-ui.js?v=12';
 import './control-confirmacion.js?v=10';
-import {ordenarCostos} from './control-costos-vista.js?v=4';
+import {ordenarCostos} from './control-costos-vista.js?v=5';
 import {editorCotizacion,actualizarPartida,sincronizarAnticipo,montosAnticipo} from './cotizacion-editor.js?v=28';
 import {medidasLogo,normalizarGeometria} from './logo-medidas.js?v=1';
 import {estimarGeometria} from './logo-estimar.js?v=1';

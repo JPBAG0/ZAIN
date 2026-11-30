@@ -15,8 +15,9 @@ export function costoCatalogo(producto,config,{cantidad=null,color='',tecnica=''
  const t=tecnica?config.tecnicas.find(x=>x.tecnica===(TECNICAS[tecnica]||tecnica)):null;
  let personalizacion=0,porArea=false;
  if(tecnica){
-  porArea=!!t?.tarifaCm2;
-  personalizacion=porArea?(()=>{const a=aplicacionArea(ancho,alto,t.tarifaCm2);return a==null?null:a+(t.porPieza??0);})():t?.porPieza??null;
+  // Fijo por pieza (JP, 30-nov-2026); por cm² solo si la técnica no tiene importe por pieza en Costos.
+  porArea=t?.porPieza==null&&!!t?.tarifaCm2;
+  personalizacion=porArea?aplicacionArea(ancho,alto,t.tarifaCm2):t?.porPieza??null;
  }
  const costo=prenda==null||personalizacion==null?null:prenda+personalizacion;
  const {sugerido}=precioFila({costo,otros:0},{margen,redondeo:100});

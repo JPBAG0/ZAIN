@@ -16,11 +16,15 @@ test('prenda sola: costo del tramo de la cantidad en las tallas base y precio co
  assert.equal(costoCatalogo(producto,config,{cantidad:80,margen:3500}).prenda,8000,'el tramo cambia con la cantidad');
  assert.equal(costoCatalogo(producto,config,{margen:3500}).prenda,10000,'sin cantidad usa el primer tramo');
 });
-test('personalización: fija por pieza o por cm² con la medida del logo',()=>{
+// 30-nov-2026 (JP): «ya siempre es fijo por pieza». Por cm² solo si la técnica no tiene importe por pieza.
+test('personalización: fija por pieza; la medida del logo no cambia el costo',()=>{
  const b=costoCatalogo(producto,config,{cantidad:10,tecnica:'bordado',margen:3500});
  assert.equal(b.personalizacion,4000);assert.equal(b.costo,14000);assert.equal(b.porArea,false);
  const d=costoCatalogo(producto,config,{cantidad:10,tecnica:'dtf',ancho:MEDIDA_INICIAL,alto:MEDIDA_INICIAL,margen:3500});
- assert.equal(d.porArea,true);assert.equal(d.personalizacion,5000+500,'10 × 10 cm a $0.50/cm² + $5 de aplicado');
+ assert.equal(d.porArea,false);assert.equal(d.personalizacion,500,'fijo por pieza aunque tenga tarifa por cm²');
+ assert.equal(costoCatalogo(producto,config,{cantidad:10,tecnica:'dtf',ancho:3000,alto:3000,margen:3500}).personalizacion,500);
+ const vieja={...config,tecnicas:config.tecnicas.map(({porPieza,...t})=>t)},a=costoCatalogo(producto,vieja,{cantidad:10,tecnica:'dtf',ancho:MEDIDA_INICIAL,alto:MEDIDA_INICIAL,margen:3500});
+ assert.equal(a.porArea,true);assert.equal(a.personalizacion,5000,'sin importe por pieza: 10 × 10 cm a $0.50/cm²');
  const s=costoCatalogo(producto,config,{cantidad:10,tecnica:'serigrafia',margen:3500});
  assert.equal(s.personalizacion,null);assert.equal(s.costo,null);assert.equal(s.sugerido,null,'sin tarifa no inventa el costo');
 });
