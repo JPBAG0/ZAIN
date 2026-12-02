@@ -23746,7 +23746,7 @@ export default {
     {
       "id": "zn-pl-197-c02",
       "nombre": "Negro mineral",
-      "hex": "#414244"
+      "hex": "#303133"
     },
     {
       "id": "zn-pl-197-c03",
@@ -90831,7 +90831,7 @@ export default {
       "tejido": "",
       "composicion": "",
       "composicionColor": {},
-      "foto": "img/productos/zain/zn-pl-012-render.webp",
+      "foto": "img/productos/proveedores/zn-pl-197-c02.webp",
       "colores": [
         "zn-pl-197-c01",
         "zn-pl-197-c02",
@@ -90872,15 +90872,15 @@ export default {
         }
       ],
       "renderOrientativo": true,
-      "disponibilidad": "Consulta disponibilidad por color. Render orientativo: mismo corte que la 5000; los teñidos minerales y deslavados se ven más irregulares en la prenda real.",
+      "disponibilidad": "Consulta disponibilidad por color. Render orientativo: corte de la 5000 con la textura de una playera real en negro mineral; el veteado cambia en cada pieza.",
       "detalleMedidas": "Medidas y ajuste se confirman al cotizar.",
-      "coloresSinRender": [
-        "zn-pl-197-c01",
-        "zn-pl-197-c02",
-        "zn-pl-197-c03",
-        "zn-pl-197-c04",
-        "zn-pl-197-c05"
-      ]
+      "fotosColor": {
+        "zn-pl-197-c01": "img/productos/proveedores/zn-pl-197-c01.webp",
+        "zn-pl-197-c02": "img/productos/proveedores/zn-pl-197-c02.webp",
+        "zn-pl-197-c03": "img/productos/proveedores/zn-pl-197-c03.webp",
+        "zn-pl-197-c04": "img/productos/proveedores/zn-pl-197-c04.webp",
+        "zn-pl-197-c05": "img/productos/proveedores/zn-pl-197-c05.webp"
+      }
     },
     {
       "id": "zn-in-028",
