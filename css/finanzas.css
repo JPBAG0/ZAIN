@@ -208,3 +208,4 @@
 .fin-util-fila.fin-cuenta-fila{grid-template-columns:minmax(0,1fr) auto}
 .fin-cuenta-pie{margin-top:10px}
 @media(max-width:700px){.fin-cuenta-resumen{gap:6px}.fin-cuenta-resumen>div{padding:8px}.fin-cuenta-resumen b{font-size:14px}}
+.fin-cuenta-parcial{font-size:12px;color:#8a5a00}.fin-cuenta-parcial b{color:#8a1c1c}

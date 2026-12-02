@@ -56,48 +56,53 @@ export async function cargarCaja(){
 }
 export function limpiarCaja(){epoca++;datos=null;detalle=null;verTarjeta=null;editando=null;gastosPedido.clear();marcados.clear();for(const id of ['cajaSaldos','cajaLibro'])$('#'+id)?.replaceChildren();}
 const firmado=n=>(n>0?'+':n<0?'−':'')+pesos(Math.abs(n));
-// ===== Desglose de cada tarjeta de saldo (JP, 27-nov-2026) =====
-// Tocar Caja ZAIN, una oficina o un socio abre, debajo de las tarjetas, los movimientos que suman ese saldo agrupados por
-// tipo con su subtotal. Sale del mismo libro que los saldos; si no cuadra (libro recortado), se avisa.
+// ===== Desglose de cada tarjeta de saldo: solo lo pendiente (JP, 27-nov y 2-dic-2026) =====
+// JP, 2-dic: «que los más viejos se vayan matando con los más viejos y ya me quede el saldo de los últimos más nuevos».
+// Los pagos y abonos cubren primero lo más antiguo (PEPS), así que lo pendiente son los movimientos más recientes del mismo
+// signo que el saldo. El que quedó cubierto a medias sale con su importe completo, lo abonado y lo que falta. Suma exacta a
+// la tarjeta; lo anterior ya está conciliado y se ve en el libro.
 const SOCIOS=['juan_pablo','garcia'];
 const tarjetaAttrs=(k,clase)=>`class="fin-kpi-clic ${clase}${verTarjeta===k?' on':''}" data-tarjeta="${k}" aria-expanded="${verTarjeta===k}" aria-controls="cajaDesglose"`;
-const pista=k=>`<em>${verTarjeta===k?'Ocultar desglose ▴':'Ver de dónde sale ▾'}</em>`;
+const pista=k=>`<em>${verTarjeta===k?'Ocultar desglose ▴':'Ver lo pendiente ▾'}</em>`;
 const saldoDe=k=>SOCIOS.includes(k)?Number(datos.socios[k]):Number((datos.cajas||{zain:datos.caja})[k]||0);
 // Transferencia directa entre socios (27-nov-2026): quien entrega tiene menos dinero del negocio (+), quien recibe −.
 const entreSocios=m=>m.origen==='caja'&&m.tipo==='transferencia'&&SOCIOS.includes(m.origen_persona)&&SOCIOS.includes(m.destino);
 const efectoTarjeta=(m,k)=>SOCIOS.includes(k)?(entreSocios(m)?(m.origen_persona===k?Number(m.importe):m.destino===k?-Number(m.importe):0):m.persona===k?Number(m.efecto_socio)||0:0):efectoEn(m,k);
-function grupoCuenta(m,k,v){
- if(SOCIOS.includes(k)){
-  if(m.origen==='pago')return 'Cobros que recibió · tiene dinero del negocio';
-  if(entreSocios(m))return v>0?'Dinero que le pasó a '+personas[m.destino]:'Dinero que recibió de '+personas[m.origen_persona];
-  if(m.origen==='caja')return v>0?'Dinero que metió a una caja':'Dinero que sacó de una caja';
-  if(m.tipo==='reembolso')return 'Reembolsos que ya le dieron';
-  if(m.tipo==='ingreso')return 'Ingresos que recibió';
-  return 'Gastos que pagó de su bolsa · ZAIN le debe';
+// Etiqueta de cada movimiento en el desglose.
+function etiqueta(m){
+ const quien=personas[m.persona]||'';
+ return m.origen==='pago'?'Cobro':m.origen==='caja'?(m.tipo==='reparto'?'Reparto a '+personas[m.destino]:(personas[m.origen_persona]||'')+' → '+(personas[m.destino]||'')):m.tipo==='reembolso'?'Reembolso a '+quien:m.tipo==='ingreso'?'Ingreso':'Gasto';
+}
+// Recorre el libro (viene del más nuevo al más viejo) tomando los movimientos del signo del saldo hasta completarlo.
+function abiertos(k){
+ const saldo=saldoDe(k),signo=Math.sign(saldo),filas=[];let falta=Math.abs(saldo),conciliados=0;
+ for(const m of datos.libro){
+  const v=efectoTarjeta(m,k)*signo;if(!v||!signo)continue;
+  if(v<0||falta<=0){conciliados++;continue;}
+  const toma=Math.min(v,falta);falta-=toma;filas.push({m,total:v,falta:toma});
  }
- if(m.origen==='pago')return 'Cobros recibidos';
- if(m.origen==='caja')return m.tipo==='reparto'?'Repartos de utilidad pagados':v>0?'Transferencias recibidas':'Transferencias enviadas';
- if(m.tipo==='reembolso')return 'Reembolsos pagados a socios';
- if(m.tipo==='ingreso')return 'Ingresos generales';
- return m.origen==='general'?'Gastos generales pagados':'Gastos de pedidos pagados';
+ return {saldo,signo,filas,resto:falta,conciliados};
+}
+// Qué es lo pendiente según la tarjeta y el signo del saldo.
+function textosPendiente(k,signo){
+ if(SOCIOS.includes(k))return signo>0?{titulo:'Lo que ZAIN le debe',ayuda:'Gastos que pagó de su bolsa (o dinero que metió) y que todavía no se le reponen. Lo que ya recibió cubre primero lo más antiguo.',abono:'ya se le pagó'}
+  :{titulo:'Dinero del negocio que tiene',ayuda:'Cobros que recibió y todavía no pasa a una caja. Lo que ya entregó o pagó cubre primero lo más antiguo.',abono:'ya lo entregó'};
+ return signo<0?{titulo:'Lo que se le debe a '+personas[k],ayuda:'Facturas y gastos que pagó y todavía no se le reponen. Cada abono cubre primero la factura más antigua.',abono:'abonado'}
+  :{titulo:'De dónde sale el saldo',ayuda:'Entradas más recientes que todavía no se gastan. Lo que ya salió se descuenta primero de lo más antiguo.',abono:'ya se usó'};
 }
 function desgloseCuenta(k){
- const lista=datos.libro.map(m=>({m,v:efectoTarjeta(m,k)})).filter(x=>x.v),socioK=SOCIOS.includes(k),saldo=saldoDe(k);
- const grupos=new Map();for(const x of lista){const g=grupoCuenta(x.m,k,x.v);if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(x);}
- const orden=[...grupos.entries()].map(([g,l])=>({g,l,t:l.reduce((a,x)=>a+x.v,0)})).sort((a,b)=>Math.abs(b.t)-Math.abs(a.t));
- const entra=lista.reduce((a,x)=>a+Math.max(0,x.v),0),sale=lista.reduce((a,x)=>a+Math.min(0,x.v),0),total=entra+sale;
- const renglon=({m,v})=>{const quien=personas[m.persona]||'',t=m.origen==='pago'?'Cobro':m.origen==='caja'?(m.tipo==='reparto'?'Reparto a '+personas[m.destino]:(personas[m.origen_persona]||'')+' → '+(personas[m.destino]||'')):m.tipo==='reembolso'?'Reembolso a '+quien:m.tipo==='ingreso'?'Ingreso':'Gasto';
+ const {saldo,signo,filas,resto,conciliados}=abiertos(k),socioK=SOCIOS.includes(k),tx=textosPendiente(k,signo);
+ const renglon=({m,total,falta})=>{const parcial=falta!==total,quien=personas[m.persona]||'';
   const extra=[m.folio?m.folio:m.origen==='general'?'General':'',!socioK&&m.origen!=='caja'&&quien&&m.persona!==k&&m.tipo!=='reembolso'?quien:''].filter(Boolean).join(' · ');
-  return `<li class="fin-util-fila fin-cuenta-fila"><div><b>${esc(t)}</b> <span class="fin-util-cliente">${esc(m.concepto)}</span><p>${esc(fechaLarga(m.fecha))}${extra?' · '+esc(extra):''}</p></div><b class="num ${v>0?'fin-ingreso':'fin-egreso'}">${esc(firmado(v))}</b></li>`;};
- const ayuda=socioK?'Lo que pagó de su bolsa suma (ZAIN le debe); lo que recibió del negocio resta. Los repartos de utilidad no cuentan aquí.':'Entradas suman y salidas restan. Toca un grupo para ver sus movimientos.';
- const cuadra=total===saldo;
- return `<section id="cajaDesglose" class="fin-util" aria-label="Desglose de ${esc(personas[k])}">
- <div class="fin-util-cab"><h3>De dónde sale · ${esc(personas[k])}</h3><button type="button" class="btn-texto" data-tarjeta="${k}">Cerrar</button></div>
- <p class="cot-ayuda">${ayuda}</p>
- <div class="fin-cuenta-resumen"><div><small>${socioK?'ZAIN le debe (suma)':'Entradas'}</small><b class="num fin-ingreso">${esc(firmado(entra))}</b></div><div><small>${socioK?'Tiene del negocio (resta)':'Salidas'}</small><b class="num fin-egreso">${esc(firmado(sale))}</b></div><div><small>${socioK?(total>0?'ZAIN le debe':total<0?'Tiene dinero del negocio':'Sin saldo'):'Saldo'}</small><b class="num">${esc(socioK?pesos(Math.abs(total)):firmado(total).replace(/^\+/,''))}</b></div></div>
- ${cuadra?'':`<p class="cot-alerta">Estos movimientos suman ${esc(firmado(total))} y la tarjeta dice ${esc(firmado(saldo))}: el libro solo trae los movimientos más recientes.</p>`}
- ${orden.length?orden.map(({g,l,t})=>`<details class="fin-cuenta-grupo"><summary><span><b>${esc(g)}</b><small>${l.length} ${l.length===1?'movimiento':'movimientos'}</small></span><b class="num ${t>0?'fin-ingreso':t<0?'fin-egreso':''}">${esc(firmado(t))}</b></summary><ol class="fin-util-lista">${l.map(renglon).join('')}</ol></details>`).join(''):'<p class="cot-ayuda">Sin movimientos en esta cuenta.</p>'}
- <div class="fin-cuenta-pie"><button type="button" class="btn btn--linea" data-ver-libro="${k}">Ver en el libro de movimientos</button></div></section>`;
+  return `<li class="fin-util-fila fin-cuenta-fila"><div><b>${esc(etiqueta(m))}</b> <span class="fin-util-cliente">${esc(m.concepto)}</span><p>${esc(fechaLarga(m.fecha))}${extra?' · '+esc(extra):''}</p>${parcial?`<p class="fin-cuenta-parcial">De ${esc(pesos(total))} ${tx.abono} ${esc(pesos(total-falta))} · <b>falta ${esc(pesos(falta))}</b></p>`:''}</div><b class="num">${esc(pesos(falta))}</b></li>`;};
+ const saldoTxt=socioK?(signo>0?'ZAIN le debe':signo<0?'Tiene dinero del negocio':'Sin saldo'):(signo<0?'Se le debe':'Saldo');
+ return `<section id="cajaDesglose" class="fin-util" aria-label="Lo pendiente de ${esc(personas[k])}">
+ <div class="fin-util-cab"><h3>${signo?esc(tx.titulo):'Sin saldo'} · ${esc(personas[k])}</h3><button type="button" class="btn-texto" data-tarjeta="${k}">Cerrar</button></div>
+ ${signo?`<p class="cot-ayuda">${tx.ayuda}</p>`:''}
+ <div class="fin-cuenta-resumen"><div><small>${saldoTxt}</small><b class="num">${esc(pesos(Math.abs(saldo)))}</b></div><div><small>Pendientes</small><b class="num">${filas.length}</b></div><div><small>Ya conciliados</small><b class="num">${conciliados}</b></div></div>
+ ${resto>0?`<p class="cot-alerta">Faltan ${esc(pesos(resto))} que vienen de movimientos anteriores a los que trae el libro.</p>`:''}
+ ${signo?`<ol class="fin-util-lista">${filas.map(renglon).join('')}<li class="fin-util-fila fin-util-total"><div><b>Total pendiente</b><p>Igual a la tarjeta.</p></div><b class="num">${esc(pesos(Math.abs(saldo)))}</b></li></ol>`:'<p class="cot-ayuda">Todo está conciliado: no hay nada pendiente en esta cuenta.</p>'}
+ <div class="fin-cuenta-pie"><button type="button" class="btn btn--linea" data-ver-libro="${k}">Ver todo en el libro de movimientos</button></div></section>`;
 }
 function socio(k){
  const v=Number(datos.socios[k]);
@@ -152,7 +157,7 @@ function desglose(){
  const u=datos.utilidad,pc=detalle.por_cerrar||[],{filas,ajuste}=pendientes(detalle.cerrados||[]);
  const cab=`<li class="fin-util-fila fin-util-titulos" aria-hidden="true"><span></span><small>JP</small><small>García</small></li>`;
  const celda=v=>v?monto(v):'<b class="num">—</b>';
- const filaPendiente=f=>`<li class="fin-util-fila"><div>${folioBoton(f.x)}${f.x.cliente?` <span class="fin-util-cliente">${esc(f.x.cliente)}</span>`:''}<p>Cerrado ${esc(fechaLarga(f.x.cerrado))} · utilidad ${esc(firmado(N(f.x.utilidad)).replace(/^\+/,''))} · ${esc(repartoTexto(f.x.reparto_bp))}${f.parcial?' · <b>ya se repartió una parte</b>':''}</p></div>${celda(f.juan_pablo)}${celda(f.garcia)}</li>`;
+ const filaPendiente=f=>`<li class="fin-util-fila"><div>${folioBoton(f.x)}${f.x.cliente?` <span class="fin-util-cliente">${esc(f.x.cliente)}</span>`:''}<p>Cerrado ${esc(fechaLarga(f.x.cerrado))} · utilidad ${esc(firmado(N(f.x.utilidad)).replace(/^\+/,''))} · ${esc(repartoTexto(f.x.reparto_bp))}</p>${f.parcial?`<p class="fin-cuenta-parcial">Utilidad de este pedido: JP ${esc(pesos(N(f.x.juan_pablo)))} · García ${esc(pesos(N(f.x.garcia)))}; ya se repartió una parte · <b>falta lo de las columnas</b></p>`:''}</div>${celda(f.juan_pablo)}${celda(f.garcia)}</li>`;
  const filaAjuste=ajuste.juan_pablo||ajuste.garcia?`<li class="fin-util-fila"><div><b>${ajuste.juan_pablo<0||ajuste.garcia<0?'Repartido de más':'Gastos e ingresos generales'}</b><p>${ajuste.juan_pablo<0||ajuste.garcia<0?'Se repartió más que la utilidad cerrada; se descuenta de lo próximo.':'Neto de generales que todavía no se ha repartido.'}</p></div>${celda(ajuste.juan_pablo)}${celda(ajuste.garcia)}</li>`:'';
  const total=`<li class="fin-util-fila fin-util-total"><div><b>Falta repartir</b><p>Ya descontados los repartos pagados y los gastos generales.</p></div>${monto(u.por_repartir.juan_pablo)}${monto(u.por_repartir.garcia)}</li>`;
  const con=pc.filter(x=>x.utilidad!=null),sin=pc.length-con.length;
