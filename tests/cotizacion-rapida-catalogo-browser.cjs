@@ -54,27 +54,27 @@ module.exports=async function verificarRapidaCatalogo(page,{base,capturas}={}){
   assert.equal(await campo(0,'margen').inputValue(),'30');
   // Los rangos del proveedor quedan como campos normales con costo y precio propuestos.
   assert.deepEqual(await valores(0,'desde'),['1','50']);assert.deepEqual(await valores(0,'hasta'),['49','']);
-  assert.deepEqual(await valores(0,'costo'),['100.00','80.00']);assert.deepEqual(await valores(0,'precio'),['143.00','115.00']);
+  assert.deepEqual(await valores(0,'costo'),['100.00','80.00']);assert.deepEqual(await valores(0,'precio'),['142.86','114.29']);
   await page.waitForFunction(()=>!document.querySelector('#crFilas .cr-fila canvas').hidden);
   await campo(0,'tecnica').selectOption('bordado');
   assert.match(await campo(0,'descripcion').inputValue(),/ · Bordado$/,'la descripción propuesta sigue a la técnica');
-  assert.deepEqual(await valores(0,'costo'),['140.00','120.00']);assert.deepEqual(await valores(0,'precio'),['200.00','172.00']);
+  assert.deepEqual(await valores(0,'costo'),['140.00','120.00']);assert.deepEqual(await valores(0,'precio'),['200.00','171.43']);
   // «Nos cuesta diferente»: el costo escrito manda y el precio sugerido lo sigue; el precio escrito ya no se toca.
-  await rango(0,0,'costo').fill('90');assert.equal(await rango(0,0,'precio').inputValue(),'129.00');
+  await rango(0,0,'costo').fill('90');assert.equal(await rango(0,0,'precio').inputValue(),'128.58');
   await rango(0,1,'precio').fill('150');
   await campo(0,'margen').fill('40');assert.deepEqual(await valores(0,'precio'),['150.00','150']);assert.deepEqual(await valores(0,'costo'),['90','120.00']);
   assert.match(await fila(0).locator('[data-escala]').nth(0).locator('[data-e-nota]').textContent(),/Utilidad \$60\.00 \/ pza \(40%\)/);
   // Agregar y quitar un rango.
   await campo(0,'agregar-rango').click();assert.equal(await fila(0).locator('[data-escala]').count(),3);
   await rango(0,2,'desde').fill('100');assert.equal(await rango(0,2,'costo').inputValue(),'120.00','el costo propuesto usa las piezas «De» del rango');
-  await rango(0,2,'costo').fill('70');assert.equal(await rango(0,2,'precio').inputValue(),'117.00');
+  await rango(0,2,'costo').fill('70');assert.equal(await rango(0,2,'precio').inputValue(),'116.67');
   await fila(0).locator('[data-escala]').nth(2).locator('[data-cr=quitar-rango]').click();assert.equal(await fila(0).locator('[data-escala]').count(),2);
   await campo(0,'descripcion').fill('Bordado frontal, color a elegir');await campo(0,'color').selectOption({index:1});assert.equal(await campo(0,'descripcion').inputValue(),'Bordado frontal, color a elegir','no pisa lo escrito');
   assert.match(await importe(0),/el cliente ve los 2 precios por rango/);
   // Una partida escrita a mano: costo y margen sugieren el precio.
   await page.locator('#crAgregar').click();assert.equal(await fila(1).locator('[data-cr-cat]').isHidden(),true);
-  await campo(1,'concepto').fill('Termo de acero 500 ml');await rango(1,0,'costo').fill('50');assert.equal(await rango(1,0,'precio').inputValue(),'72.00');
-  await campo(1,'cantidad').fill('10');assert.match(await importe(1),/Importe \$720\.00.*utilidad \$220\.00/);
+  await campo(1,'concepto').fill('Termo de acero 500 ml');await rango(1,0,'costo').fill('50');assert.equal(await rango(1,0,'precio').inputValue(),'71.43');
+  await campo(1,'cantidad').fill('10');assert.match(await importe(1),/Importe \$714\.30.*utilidad \$214\.30/);
   assert.match(await page.locator('#crTotales').textContent(),/Sin total/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'sin scroll horizontal');
   if(capturas)await page.locator('#cmRapida').screenshot({path:capturas+'/rapida-catalogo-'+width+'.png'});
@@ -83,7 +83,7 @@ module.exports=async function verificarRapidaCatalogo(page,{base,capturas}={}){
   assert.equal(d0.catalogo.sku,SKU);assert.equal(d0.catalogo.tecnica,'bordado');assert.equal(d0.escalas.length,2);
   assert.deepEqual(d0.escalas.map(e=>[e.costo,e.precio,e.autoCosto,e.autoPrecio]),[['90','150.00',false,true],['120.00','150',true,false]]);
   assert.deepEqual(g.comercial.partidas[0].escalas,[{rango:'1 a 49 pzas',precio:15000},{rango:'50 pzas o más',precio:15000}]);
-  assert.equal(g.comercial.partidas[1].precio,7200);assert.equal(g.comercial.total,null);
+  assert.equal(g.comercial.partidas[1].precio,7143);assert.equal(g.comercial.total,null);
   assert.ok(!JSON.stringify(g.comercial).includes('GOR-6P')&&!JSON.stringify(g.comercial).includes('9000'),'sin costo ni código del proveedor en lo comercial');
   // PDF con el render y los precios por rango.
   const [descarga]=await Promise.all([page.waitForEvent('download'),page.locator('#cmPDF').click()]);

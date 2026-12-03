@@ -20,7 +20,7 @@ export function costoCatalogo(producto,config,{cantidad=null,color='',tecnica=''
   personalizacion=porArea?aplicacionArea(ancho,alto,t.tarifaCm2):t?.porPieza??null;
  }
  const costo=prenda==null||personalizacion==null?null:prenda+personalizacion;
- const {sugerido}=precioFila({costo,otros:0},{margen,redondeo:100});
+ const {sugerido}=precioFila({costo,otros:0},{margen,redondeo:1});
  return {prenda,personalizacion,porArea,costo,sugerido,tallas:fila?.talla||'',volumen:fila?.volumen||'',
   variasTallas:filasModelo(producto,config).some(f=>f.desde===fila?.desde&&f.costo!==fila?.costo)};
 }

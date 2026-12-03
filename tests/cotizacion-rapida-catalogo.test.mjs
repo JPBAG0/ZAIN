@@ -8,10 +8,10 @@ const config={prendas:[{sku:'ZN-PL-900',otros:0,bandas:[
  {tallas:['2XL'],colores:[],costo:12000,desdePiezas:1,hastaPiezas:49},{tallas:['2XL'],colores:[],costo:9500,desdePiezas:50,hastaPiezas:null}]}],
  tecnicas:[{tecnica:'Bordado',tarifaCm2:null,preparacion:25000,porPieza:4000},{tecnica:'Serigrafía',tarifaCm2:null,preparacion:0},{tecnica:'DTF',tarifaCm2:500000,preparacion:0,porPieza:500}]};
 
-test('prenda sola: costo del tramo de la cantidad en las tallas base y precio con margen a peso cerrado',()=>{
+test('prenda sola: costo del tramo de la cantidad en las tallas base y precio con margen con centavos (JP, 2-dic-2026: sin redondear)',()=>{
  const a=costoCatalogo(producto,config,{cantidad:10,color:'Negro',margen:3500});
  assert.equal(a.prenda,10000);assert.equal(a.personalizacion,0);assert.equal(a.costo,10000);
- assert.equal(a.sugerido,15400,'100 / 0.65 = 153.85, hacia arriba a 154');
+ assert.equal(a.sugerido,15385,'100 / 0.65 = 153.846, al centavo hacia arriba');
  assert.equal(a.tallas,'S a XL');assert.match(a.volumen,/1 a 49/);assert.equal(a.variasTallas,true,'avisa que 2XL cuesta distinto');
  assert.equal(costoCatalogo(producto,config,{cantidad:80,margen:3500}).prenda,8000,'el tramo cambia con la cantidad');
  assert.equal(costoCatalogo(producto,config,{margen:3500}).prenda,10000,'sin cantidad usa el primer tramo');
