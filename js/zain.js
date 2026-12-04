@@ -16,6 +16,16 @@
   const cm = (n) => (Math.round(n * 10) / 10).toFixed(1) + " cm";
   const compatHash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(16); };
   const prod = (id) => C.productos.find((p) => p.id === id || p.compatHash === compatHash(id)) || C.productosHistoricos?.find((p) => p.id === id || p.compatHash === compatHash(id));
+  // Modo Gestión (JP, 3-dic-2026): el equipo diseña aquí y el resultado cae en la cotización rápida de Gestión.
+  // Solo se prende dentro del recuadro de Gestión (?gestion=1 en un iframe del mismo sitio); el cliente no ve ningún cambio.
+  const parametros = new URLSearchParams(location.search);
+  const GESTION = document.documentElement.classList.contains("modo-gestion");
+  const pideSku = GESTION ? parametros.get("sku") : null, pideColor = GESTION ? parametros.get("color") : null;
+  if (pideSku && !C.productos.some((p) => p.sku === pideSku)) {
+    // Las prendas «solo para cotizar» no salen en la página; en Gestión se agrega la que se pidió.
+    const oculta = C.productosHistoricos?.find((p) => p.sku === pideSku && p.zonas?.length);
+    if (oculta) C.productos = [...C.productos, { ...oculta, activo: true }];
+  }
   const familias = C.productos.filter((p, i, all) => !p.familia || all.findIndex(x => x.familia === p.familia) === i);
   const variantes = (p) => p.familia ? C.productos.filter(x => x.familia === p.familia) : [p];
   const nombreColor = (c) => c.nombre;
@@ -756,7 +766,7 @@
     pt.textContent = nuevo;
     $("#precioDetalle").textContent = reglaCantidad(p);
     // La barra de agregar aparece hasta que eligen al menos una pieza.
-    $(".taller__total").hidden = !E.piezas;
+    $(".taller__total").hidden = !E.piezas && !GESTION; // en Gestión las piezas son opcionales
   }
 
   // logo de un solo color (hilo o tinta): se pinta la silueta del logo subido
@@ -1771,6 +1781,7 @@
   $("#panel").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (guardandoEditor) return;
+    if (GESTION) return enviarAGestion();
     contarPiezas();
     if (!E.piezas) {
       aviso("Indica cuántas piezas quieres en cada talla para agregarlo al pedido.", true);
@@ -1845,6 +1856,36 @@
     } catch (er) { aviso(er.message || "No se pudo agregar al pedido. Intenta otra vez.", true); }
     finally { guardandoEditor = false; $("#agregar").disabled = false; campos.forEach((f) => { f.disabled = false; }); }
   });
+
+  // Modo Gestión: manda el render y los datos a la cotización; las piezas son opcionales y todo se edita allá.
+  async function enviarAGestion() {
+    if (E.modo === "imagen" && !$("#hexLogo").checkValidity()) { $("#otroColor").open = true; $("#hexLogo").focus(); return aviso("Revisa el código HEX del logo.", true); }
+    guardandoEditor = true;
+    $("#agregar").disabled = true;
+    try {
+      contarPiezas();
+      if (E.modo === "texto") { clearTimeout(tTexto); await actualizarLogoTexto(); }
+      await esperarRender();
+      const p = pAct(), t = tecnica(E.t), z = zAct(), col = color(E.c);
+      const sinArchivo = E.extras.findIndex((x) => !x.logo);
+      if (sinArchivo >= 0) throw new Error(`Sube el archivo del logo ${sinArchivo + 2} o quítalo antes de agregar.`);
+      const conLogo = !!(E.modo === "imagen" ? E.logo : E.texto.trim());
+      const lienzoDiseno = await renderDiseno(1200);
+      const render = await new Promise((ok) => lienzoDiseno.toBlob(ok, "image/png"));
+      if (!render) throw new Error("No se pudo preparar la imagen. Intenta otra vez.");
+      const tallas = p.tallas.filter((x) => E.tallas[x] > 0).map((x) => `${x} ${E.tallas[x]}`).join(" · ");
+      const extras = conLogo ? E.extras.map((x) => `${x.lugar}${x.lado === "espalda" ? " (espalda)" : ""} ${cm(x.cm)}`) : [];
+      parent.postMessage({
+        tipo: "zain:diseno-cotizacion",
+        sku: p.sku, nombre: p.nombre, colorId: col.id, color: nombreColor(col),
+        tecnica: t.id, tecnicaNombre: t.nombre, zona: z.nombre, cm: E.cm, conLogo,
+        piezas: E.piezas || null, tallas, extras, notas: E.notas.trim(),
+        texto: E.modo === "texto" ? E.texto.trim() : "", render,
+      }, location.origin);
+      aviso("Listo: va a la cotización.");
+    } catch (er) { aviso(er.message || "No se pudo agregar a la cotización. Intenta otra vez.", true); }
+    finally { guardandoEditor = false; $("#agregar").disabled = false; }
+  }
 
   // Solo símbolos del plano básico de Unicode: los emojis de 4 bytes llegan rotos a WhatsApp de escritorio vía wa.me.
   const fechaLarga = (iso) => { const d = new Date(iso + "T12:00:00"); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("es-MX", { day: "numeric", month: "long" }); };
@@ -2146,6 +2187,13 @@
   }
 
   /* ---------------------------------------------------------- arranque */
+  if (GESTION) {
+    $("#agregar").textContent = "Agregar a la cotización";
+    $(".taller__totalEtq").textContent = "Piezas (opcional)";
+    $("#notas").placeholder = "Se agrega a la descripción de la partida";
+    const pedida = pideSku && C.productos.find((p) => p.sku === pideSku);
+    if (pedida) { E.p = pedida.id; E.tallas = {}; if (pideColor && pedida.colores.includes(pideColor)) E.c = pideColor; }
+  }
   actualizar();
   sincronizarTinta();
   pintarPedido();

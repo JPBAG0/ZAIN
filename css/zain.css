@@ -1105,3 +1105,10 @@ html:has(.barra:not(.oculta)) .filtros { top: var(--barra); }
 .tamano__btn:active { transform: scale(0.94); }
 .tamano__btn:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .tamano__btn:hover { border-color: var(--tinta); } }
+
+/* Modo Gestión (JP, 3-dic-2026): la página dentro de Gestión muestra solo el personalizador. */
+html.modo-gestion body > *:not(main):not(#toast):not(svg) { display: none !important; }
+html.modo-gestion main > *:not(#personaliza) { display: none !important; }
+html.modo-gestion #personaliza { padding-top: 12px; }
+html.modo-gestion #personaliza .seccion__cabeza { display: none; }
+html.modo-gestion #precioDetalle { display: none; }

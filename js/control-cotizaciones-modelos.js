@@ -33,7 +33,7 @@ $('#trabajo').insertAdjacentHTML('beforeend',`<section id="seccionCotizaciones" 
 <details id="cmLogoPanel" class="cot-panel cm-opciones"><summary>Logo del cliente (opcional)</summary><div class="cm-logo"><label>Subir logo<input id="cmLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label><div><p id="cmLogoEstado" class="cot-ayuda">PNG, JPG, WEBP o SVG · hasta 15 MB. Opcional. Si falta, el pedido queda con logo pendiente.</p><label class="cot-check"><input id="cmQuitarFondo" type="checkbox">Quitar fondo del logo</label><button type="button" id="cmEliminarLogo" class="btn-texto" hidden>Quitar logo</button></div></div></details>
 <section id="cmModelosPanel" class="cot-panel"><h2>Modelos y precios</h2><div class="cm-agregar"><label>Buscar<input id="cmBuscar" type="search" placeholder="Polo, gorra, código del proveedor, SKU…" autocomplete="off"></label><label>Modelo<select id="cmModelo"></select></label><button type="button" id="cmAgregar" class="btn btn--azul">Agregar</button></div><div class="cm-sinprenda"><button type="button" id="cmLibre" class="btn btn--linea">+ Fuera de catálogo (artículo libre)</button><span class="cot-ayuda">Lo que no está en el catálogo: escribe el artículo, su costo y su precio.</span></div><div class="cm-sinprenda"><button type="button" id="cmServicio" class="btn btn--linea">+ Sin prenda (solo personalización)</button><span class="cot-ayuda">Cuando el cliente trae sus prendas: cotiza solo la serigrafía, el bordado o el DTF.</span></div><p class="cot-ayuda">El precio se calcula con el margen de tus Costos; puedes cambiar el margen del modelo o escribir el precio de cualquier talla.</p></section>
 <div id="cmModelos"></div>
-<section id="cmRapida" class="cot-panel cm-rapida" hidden><h2>Partidas</h2><p class="cot-ayuda">Busca la prenda en el catálogo y se llenan la foto, el costo y el precio; o escribe el artículo a mano y sube su foto. Todo se puede cambiar. Sin cantidad, sale el precio por pieza.</p><datalist id="crCatalogo"></datalist><div id="crFilas"></div><button type="button" id="crAgregar" class="btn btn--linea">+ Agregar partida</button><div id="crTotales" class="cr-totales" aria-live="polite"></div>
+<section id="cmRapida" class="cot-panel cm-rapida" hidden><h2>Partidas</h2><p class="cot-ayuda">Busca la prenda en el catálogo y se llenan la foto, el costo y el precio; o escribe el artículo a mano y sube su foto. Todo se puede cambiar. Sin cantidad, sale el precio por pieza.</p><datalist id="crCatalogo"></datalist><div id="crFilas"></div><div class="cr-nuevas"><button type="button" id="crDisenar" class="btn btn--azul">+ Prenda con logo</button><button type="button" id="crAgregar" class="btn btn--linea">+ Agregar partida</button></div><div id="crTotales" class="cr-totales" aria-live="polite"></div>
 <details class="cm-opciones cr-textos"><summary>Textos del PDF</summary><div class="cm-campos"><label>Título, primera línea<input id="crTitulo1" maxlength="48"></label><label>Título, segunda línea<input id="crTitulo2" maxlength="48"></label><label>Encabezado de las partidas<input id="crSeccion" maxlength="48"></label><label>Nota junto al encabezado<input id="crEtiqueta" maxlength="60"></label></div><label class="cot-check"><input id="crPasos" type="checkbox" checked>Incluir «Cómo seguimos» (confirmar, anticipo, producción y entrega)</label><label>Notas al pie (una por renglón)<textarea id="crNotasPie" rows="3" maxlength="600"></textarea></label></details></section>
 <details class="cot-panel cm-cierre cm-opciones"><summary>Cargo único y notas</summary><div class="cm-campos"><label>Concepto del cargo (opcional)<input id="cmCargoConcepto" maxlength="120" placeholder="Ponchado del logo"></label><label>Cargo único (MXN)<input id="cmCargo" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Sin cargo"></label></div><p class="cot-ayuda">Se cobra una sola vez, aunque el logo vaya en varios modelos.</p><label>Condiciones o notas para el cliente<textarea id="cmNotas" rows="3" maxlength="2000" placeholder="Forma de pago, envío…"></textarea></label><button type="button" id="cmCopiar" class="btn-texto">Copiar cotización como texto</button></details>
 <section id="cmConvertir" class="cot-panel cm-convertir" hidden aria-labelledby="cvTitulo"><h2 id="cvTitulo">Pasar a pedido</h2><p class="cot-ayuda">Escribe las piezas que autorizó el cliente. Se crea un pedido normal en Pedidos con los precios de esta cotización; de ahí sigue como cualquier pedido: Mi pedido, anticipo, talleres y finanzas.</p><label>Nombre del cliente o empresa<input id="cvCliente" minlength="2" maxlength="120" autocomplete="off"></label><div id="cvLineas"></div><div id="cvTotal" class="cm-cvtotal" aria-live="polite"></div><label class="cot-check"><input id="cvPublicar" type="checkbox" checked>Publicar la cotización del pedido para que el cliente la vea y la acepte en Mi pedido</label><ul id="cvErrores" class="cm-error"></ul><div class="cm-cvbotones"><button type="button" id="cvCancelar" class="btn btn--linea">Cancelar</button><button type="button" id="cvCrear" class="btn btn--azul" disabled>Crear pedido</button></div><p id="cvEstado" class="cot-ayuda" role="status" aria-live="polite"></p><div id="cvResultado" class="cm-cvok" hidden></div></section>
@@ -589,7 +589,7 @@ function pintarRapida(l={}){
  // Partidas de antes: un solo precio y costo = un rango sin límites.
  const escalas=Array.isArray(l.escalas)&&l.escalas.length?l.escalas:[{precio:l.precio||l.catalogo?.precioCotizado||'',costo:l.costo??''}];
  const margen=l.margen??l.catalogo?.margen??(datos?.margen==null?'':String(datos.margen/100));
- el.innerHTML=`<div class="cr-foto"><label class="cr-foto__caja" title="Foto de la partida (opcional)"><canvas width="240" height="240" hidden></canvas><span data-cr-foto-texto>+ Foto<small>opcional</small></span><input data-cr-foto type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-label="Foto de la partida"></label><button type="button" class="btn-texto" data-cr="quitar-foto" hidden>Quitar foto</button></div>
+ el.innerHTML=`<div class="cr-foto"><label class="cr-foto__caja" title="Foto de la partida (opcional)"><canvas width="240" height="240" hidden></canvas><span data-cr-foto-texto>+ Foto<small>opcional</small></span><input data-cr-foto type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" aria-label="Foto de la partida"></label><button type="button" class="btn-texto" data-cr="quitar-foto" hidden>Quitar foto</button><button type="button" class="btn-texto cr-disenar" data-cr="disenar">Diseñar con logo</button></div>
 <div class="cr-datos"><div class="cr-buscar"><label>Prenda del catálogo (opcional)<input data-cr-buscar list="crCatalogo" autocomplete="off" placeholder="Busca polo, chamarra, código o SKU"></label><button type="button" class="btn-texto" data-cr="desligar" hidden>Quitar prenda del catálogo</button></div>
 <div class="cr-cat" data-cr-cat hidden><label>Color<select data-cr="color"></select></label><label>Personalización<select data-cr="tecnica"></select></label><label data-cr-medida hidden>Logo ancho × alto (cm)<span class="cr-medida"><input data-cr="ancho" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Ancho del logo en cm"><input data-cr="alto" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="Alto del logo en cm"></span></label></div>
 <label>Concepto<input data-cr="concepto" maxlength="150" autocomplete="off" placeholder="Ej. Chamarra softshell con logo bordado" value="${val('concepto')}"></label>
@@ -673,6 +673,7 @@ $('#crFilas').addEventListener('input',e=>{
 });
 $('#crFilas').addEventListener('click',e=>{
  const b=e.target.closest('button[data-cr]'),r=b&&rapidaDe(b);if(!r)return;const el=nodoR(r),i=rapidas.indexOf(r),accion=b.dataset.cr;
+ if(accion==='disenar')return abrirPersonalizador(r);
  if(accion==='quitar-foto'){r.fotoTurno++;r.fotoOcupada=false;r.foto=null;pintarFotoRapida(r);avisar('Foto retirada.');}
  else if(accion==='quitar'){r.fotoTurno++;r.vistaTurno++;rapidas.splice(i,1);el.remove();avisar('Partida quitada.');}
  else if(accion==='subir'&&i>0){rapidas.splice(i-1,0,...rapidas.splice(i,1));el.previousElementSibling.before(el);}
@@ -687,6 +688,58 @@ $('#crFilas').addEventListener('click',e=>{
  else if(accion==='quitar-rango'){const f=b.closest('[data-escala]');if(filasRango(r).length>1)f.remove();}
  else return;
  marcarSucio();actualizarRapidas();
+});
+// Personalizador de la página dentro de Gestión (JP, 3-dic-2026): «que quede bien práctico… que podamos modificar todo».
+// Se abre la página en modo Gestión; lo diseñado llega como una partida normal (foto, prenda, color, técnica, piezas)
+// y después todo se edita igual que cualquier partida: concepto, descripción, cantidades, costos y precios.
+let persoDestino=null;
+function abrirPersonalizador(r=null){
+ if(modo!=='rapida'||!datos)return;
+ let caja=$('#crPerso');
+ if(!caja){
+  caja=document.createElement('div');caja.id='crPerso';caja.className='cr-perso';caja.hidden=true;caja.setAttribute('role','dialog');caja.setAttribute('aria-modal','true');caja.setAttribute('aria-label','Personalizador');
+  caja.innerHTML='<div class="cr-perso__barra"><div><b>Prenda con logo</b><small>Elige la prenda y el color, sube el logo y acomódalo. Al final toca «Agregar a la cotización».</small></div><button type="button" class="btn btn--linea" data-perso-cerrar>Cerrar</button></div><iframe title="Personalizador de ZAIN"></iframe>';
+  document.body.append(caja);caja.querySelector('[data-perso-cerrar]').addEventListener('click',cerrarPersonalizador);
+ }
+ persoDestino=r;
+ const q=new URLSearchParams({gestion:'1'});
+ if(r?.cat){q.set('sku',r.cat.p.sku);const c=nodoR(r)?.querySelector('[data-cr=color]').value;if(c)q.set('color',c);}
+ caja.querySelector('iframe').src='/?'+q+'#personaliza';
+ caja.hidden=false;document.documentElement.classList.add('cr-perso-abierto');
+}
+function cerrarPersonalizador(){
+ const caja=$('#crPerso');if(!caja||caja.hidden)return;
+ caja.hidden=true;caja.querySelector('iframe').src='about:blank';document.documentElement.classList.remove('cr-perso-abierto');persoDestino=null;
+}
+$('#crDisenar').addEventListener('click',()=>abrirPersonalizador());
+addEventListener('keydown',e=>{if(e.key==='Escape')cerrarPersonalizador();});
+addEventListener('message',e=>{
+ const caja=$('#crPerso'),d=e.data;
+ if(!caja||caja.hidden||e.origin!==location.origin||e.source!==caja.querySelector('iframe').contentWindow||d?.tipo!=='zain:diseno-cotizacion')return;
+ if(!(d.render instanceof Blob))return avisar('No llegó la imagen del diseño. Intenta otra vez.');
+ // Sin partida de destino se usa la partida vacía (la que trae una rápida nueva) o se agrega una.
+ const vacia=()=>rapidas.find(x=>!x.cat&&!x.foto&&!nodoR(x)?.querySelector('[data-cr=concepto]').value.trim());
+ const r=persoDestino&&nodoR(persoDestino)?persoDestino:vacia()||pintarRapida();if(!r)return;
+ const el=nodoR(r),campo=k=>el.querySelector('[data-cr="'+k+'"]'),txt=t=>String(t??'').trim();
+ const p=catalogo.find(x=>x.sku===d.sku);
+ if(p){
+  if(r.cat?.p!==p)ligarCatalogo(r,p);
+  const hay=(sel,v)=>[...sel.options].some(o=>o.value===v),tec=d.conLogo?String(d.tecnica||''):'';
+  if(hay(campo('color'),d.colorId))campo('color').value=d.colorId;
+  if(hay(campo('tecnica'),tec))campo('tecnica').value=tec;
+  // Mismo camino que si se eligieran a mano: descripción propuesta y costo y precio con el margen.
+  campo('tecnica').dispatchEvent(new Event('change',{bubbles:true}));
+ }else if(!txt(campo('concepto').value))campo('concepto').value=txt(d.nombre).slice(0,150);
+ const medida=n=>Number.isFinite(Number(n))?(Math.round(Number(n)*10)/10).toLocaleString('es-MX')+' cm':'';
+ const desc=[txt(d.color),d.conLogo?txt(d.tecnicaNombre)+' en '+txt(d.zona).toLocaleLowerCase('es-MX')+(medida(d.cm)?' ('+medida(d.cm)+')':''):'Sin personalización',
+  ...(Array.isArray(d.extras)?d.extras.map(x=>'+ logo '+txt(x)):[]),txt(d.texto)?'texto «'+txt(d.texto)+'»':'',txt(d.tallas)?'Tallas: '+txt(d.tallas):'',txt(d.notas)].filter(Boolean).join(' · ').slice(0,400);
+ const dd=campo('descripcion');if(!txt(dd.value)||dd.value===r.auto?.descripcion||dd.value===r.auto?.diseno)dd.value=desc;
+ r.auto={...r.auto,descripcion:desc,diseno:desc};
+ if(Number.isSafeInteger(d.piezas)&&d.piezas>0&&!txt(campo('cantidad').value))campo('cantidad').value=String(d.piezas);
+ cerrarPersonalizador();marcarSucio();actualizarRapidas();
+ void ponerFotoRapida(r,new File([d.render],'diseno-'+txt(d.sku||'prenda')+'.png',{type:'image/png'}));
+ el.scrollIntoView({block:'center',behavior:'smooth'});
+ avisar('Diseño agregado como partida. Revisa cantidad y precios: todo se puede cambiar.');
 });
 async function restaurarRapida(x,duplicar){
  limpiar();ponerModo('rapida');const d=x.datos||{};

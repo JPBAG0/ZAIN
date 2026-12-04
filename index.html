@@ -24,13 +24,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=DM+Serif+Display&family=JetBrains+Mono:wght@400;500&family=Pacifico&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/zain.css?v=47" />
+  <link rel="stylesheet" href="css/zain.css?v=48" />
   <link rel="stylesheet" href="css/privacidad.css?v=3" />
   <link rel="stylesheet" href="css/temporada.css?v=9" />
   <script>
     /* animaciones solo si el visitante no pidió «reducir movimiento»; la entrada con el logo, una vez por visita */
     (function () {
       var h = document.documentElement;
+      /* modo Gestión (JP, 3-dic-2026): solo dentro del recuadro de Gestión; el cliente nunca lo ve */
+      try { if (/[?&]gestion=1(&|$)/.test(location.search) && window.parent !== window) h.classList.add("modo-gestion", "sin-intro"); } catch (e) {}
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       h.classList.add("anim");
       try { if (sessionStorage.getItem("zain-intro")) h.classList.add("sin-intro"); } catch (e) {}
@@ -485,7 +487,7 @@
   <script src="js/trama.js?v=1"></script>
   <script src="js/archivos.js?v=1"></script>
   <script src="js/pedidos.js?v=6"></script>
-  <script src="js/zain.js?v=70"></script>
+  <script src="js/zain.js?v=71"></script>
   <script type="module" src="js/temporada.js?v=8"></script>
 <script src="js/subir.js?v=3"></script>
 </body>
