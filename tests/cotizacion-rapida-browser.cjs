@@ -84,6 +84,14 @@ module.exports=async function verificarCotizacionRapida(page,{base,capturas,foto
   // PDF
   const [descarga]=await Promise.all([page.waitForEvent('download'),page.locator('#cmPDF').click()]);
   const pdf=fs.readFileSync(await descarga.path());assert.equal(pdf.subarray(0,5).toString(),'%PDF-');if(capturas)fs.writeFileSync(capturas+'/rapida-'+width+'.pdf',pdf);
+  // «Mostrar precios» y «Mostrar cantidades» (4-dic-2026): se guardan con la cotización y el PDF oculta cada cosa.
+  for(const [precios,cantidades] of [[false,true],[false,false],[true,false]]){
+   await page.locator('#crMostrarPrecios').setChecked(precios);await page.locator('#crMostrarCantidades').setChecked(cantidades);
+   const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#cmPDF').click()]);
+   const x=[...filas.values()][0];assert.equal(x.datos.textos.precios,precios);assert.equal(x.datos.textos.cantidades,cantidades);assert.equal(x.comercial.total,g.comercial.total,'el total no cambia');
+   if(capturas)fs.writeFileSync(capturas+'/rapida-'+width+'-precios'+(precios?1:0)+'-cantidades'+(cantidades?1:0)+'.pdf',fs.readFileSync(await d.path()));
+  }
+  await page.locator('#crMostrarPrecios').setChecked(true);await page.locator('#crMostrarCantidades').setChecked(true);await page.locator('#cmGuardar').click();await esperar(()=>{const x=[...filas.values()][0].datos.textos;return x.precios===true&&x.cantidades===true;},'volver a mostrar todo');
   const subidas=operaciones.filter(o=>o==='cm-logo-subida').length;
   // Duplicar: la copia vuelve a subir la foto a su propia carpeta.
   await page.locator('#cmVolver').click();await page.locator('#cmLista [data-duplicar]').first().click();

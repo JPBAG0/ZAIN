@@ -34,6 +34,7 @@ async function jpeg(src,max=900,fondo='#fff',recortar=false){
 }
 // Membrete v3: mismo diseño que la vista HTML (portada oscura, tarjetas por partida, pago y pasos).
 export async function crearPDF(cotizacion,{folio=cotizacion.folio||'',borrador=false,imagenes={},sinCantidades=false,textos=null}={}){
+ const sinPrecios=!!textos?.ocultarPrecios,sinPiezas=!!textos?.ocultarCantidades;
  // textos (cotización rápida, 20-nov-2026): títulos, sección, pasos y notas escritos por el equipo.
  if(!Array.isArray(cotizacion.partidas)||!cotizacion.partidas.length||cotizacion.partidas.length>(sinCantidades?400:20))throw Error('No hay una cotización válida para descargar.');
  if(Object.values(imagenes).some(v=>v?.pendiente||v?.error))throw Error('Espera a que carguen todos los diseños. Si alguno falló, pulsa Actualizar para reintentar.');
@@ -66,7 +67,7 @@ export async function crearPDF(cotizacion,{folio=cotizacion.folio||'',borrador=f
  const estado=(textos?.estado||(sinCantidades?'Cotización por tallas':borrador?'Borrador privado':q.revision?'Revisión '+q.revision:'Cotización revisada')).toUpperCase();font(6.5,false,blanco,true);const ew=doc.getTextWidth(estado)+6;doc.setDrawColor(70,70,76);doc.setFillColor(34,34,38);doc.roundedRect(right-ew,20.5,ew,5.6,2.8,2.8,'FD');label(estado,right-ew/2,24.3,6.5,false,blanco,'center',true);
  doc.setDrawColor(52,52,58);doc.setLineWidth(.25);doc.line(m,31,right,31);
  label(textos?textos.titulo1:sinCantidades?'Tu cotización,':'Tu pedido,',m,41.5,21,true,blanco);label(textos?textos.titulo2:sinCantidades?'por modelo y talla.':'listo para producir.',m,50.5,21,true,lila);
- const para=lines('Preparada para '+(q.destinatario||'Tu equipo')+(textos?(unidades?' · '+unidades.toLocaleString('es-MX')+(unidades===1?' pieza':' piezas'):''):sinCantidades?' · Precios por talla':' · '+unidades.toLocaleString('es-MX')+(unidades===1?' pieza':' piezas')+' en '+q.partidas.length+(q.partidas.length===1?' selección':' selecciones')),118,8.5);label(para[0],m,58,8.5,false,[201,201,207]);
+ const para=lines('Preparada para '+(q.destinatario||'Tu equipo')+(textos?(unidades&&!sinPiezas?' · '+unidades.toLocaleString('es-MX')+(unidades===1?' pieza':' piezas'):''):sinCantidades?' · Precios por talla':' · '+unidades.toLocaleString('es-MX')+(unidades===1?' pieza':' piezas')+' en '+q.partidas.length+(q.partidas.length===1?' selección':' selecciones')),118,8.5);label(para[0],m,58,8.5,false,[201,201,207]);
  etq(sinCantidades||sinTotal?'Desde':'Total',right,41,gris,'right');label(sinCantidades||sinTotal?(Number.isFinite(desde)?numero(desde)+' / pza':'Por definir'):numero(q.total),right,50.5,19,true,blanco,'right');label(impuestoTxt,right,56.5,7.5,false,gris,'right');
  cinta(64);
  // Datos rápidos
@@ -99,8 +100,11 @@ export async function crearPDF(cotizacion,{folio=cotizacion.folio||'',borrador=f
   let ox,ly;const parte=(t,c,b=false)=>{label(t,ox,ly,8,b,c,'left',true);font(8,b,c,true);ox+=doc.getTextWidth(t);};
   // Tallas con distinto costo: un renglón por grupo dentro de la misma partida.
   if(unitarias){let uy=gy;for(const g of unitarias){g.lineas.forEach((l,j)=>label(l,ix,uy+j*4.5,8,false,tinta2,'left',true));label(numero(g.precio)+' / pza',ix+iw,uy,9,true,tinta,'right');uy+=g.lineas.length*4.5;}}
-  else (grupos||[{piezas:p.piezas,precio:p.precio}]).forEach((g,k)=>{ox=ix;ly=gy+k*4.5;if(g.tallas){parte(g.tallas,tinta2);ox=Math.max(ox+2,ix+22);}if(g.piezas==null){parte(numero(g.precio),tinta,true);parte(' / pza',tenue);return;}parte(String(g.piezas),tinta,true);parte(g.piezas===1?' pza × ':' pzas × ',tenue);parte(numero(g.precio),tinta,true);if(p.descuento&&k===(grupos?grupos.length-1:0))parte('  - '+p.descuento/100+'%',cobaltoTxt);});
-  if(!sinCantidades&&!(textos&&p.importe==null))label(numero(p.importe),ix+iw,cy+.5,11.5,true,tinta,'right');
+  else (grupos||[{piezas:p.piezas,precio:p.precio}]).forEach((g,k)=>{ox=ix;ly=gy+k*4.5;if(g.tallas){parte(g.tallas,tinta2);ox=Math.max(ox+2,ix+22);}
+   // Cotización rápida con precios u cantidades ocultos (4-dic-2026).
+   if(sinPrecios){if(!sinPiezas&&g.piezas!=null){parte(String(g.piezas),tinta,true);parte(g.piezas===1?' pieza':' piezas',tenue);}return;}
+   if(sinPiezas||g.piezas==null){parte(numero(g.precio),tinta,true);parte(' / pza',tenue);return;}parte(String(g.piezas),tinta,true);parte(g.piezas===1?' pza × ':' pzas × ',tenue);parte(numero(g.precio),tinta,true);if(p.descuento&&k===(grupos?grupos.length-1:0))parte('  - '+p.descuento/100+'%',cobaltoTxt);});
+  if(!sinCantidades&&!sinPrecios&&!sinPiezas&&!(textos&&p.importe==null))label(numero(p.importe),ix+iw,cy+.5,11.5,true,tinta,'right');
   y+=h+3;
  });
  // Cargos únicos (ponchado por logo): partida propia, una vez por pedido.

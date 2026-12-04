@@ -151,3 +151,4 @@
 .cr-perso__barra small{display:block;color:#555;font-size:12px}
 .cr-perso iframe{flex:1;width:100%;border:0;background:#f3f3f1}
 html.cr-perso-abierto,html.cr-perso-abierto body{overflow:hidden}
+.cr-mostrar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:14px 0 4px;padding:10px 12px;border:1px solid #ddd;border-radius:10px;background:#fafafa}.cr-mostrar small{flex-basis:100%;color:#666}
